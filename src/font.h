@@ -51,9 +51,10 @@ void         font_reset_to_default(void);
 /* Calculate text width */
 unsigned int font_get_text_width(const char *text, unsigned int len);
 
-/* Draw text at specified position with current font and colors */
+/* Draw text at specified position with current font and colors.
+ * XFT text with an unknown color name is drawn in fallback_color. */
 void         font_draw_text(Drawable drawable, GC gc, int x, int y, const char *text, unsigned int len, int reverse,
-                            const char *fg_color, const char *bg_color);
+                            const char *fg_color, const char *bg_color, const char *fallback_color);
 
 /* Preload fonts with aliases */
 void         font_preload(const char *fonts);

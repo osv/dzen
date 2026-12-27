@@ -10,7 +10,14 @@ on:
 
 jobs:
   build-and-test:
-    runs-on: ubuntu-24.04
+    name: Build and test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-24.04
+          - ubuntu-24.04-arm
 
     steps:
       - name: Checkout code
@@ -113,7 +120,35 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: integration-test-artifacts
+          name: integration-test-artifacts-${{ matrix.os }}
           path: |
             tests/integration/**/actual
             tests/integration/**/diffs
+
+  # Native build of the package that the flake exposes for each system.
+  # Disabled for now.
+  # nix-build:
+  #   name: Nix flake (${{ matrix.os }})
+  #   runs-on: ${{ matrix.os }}
+  #   strategy:
+  #     fail-fast: false
+  #     matrix:
+  #       os:
+  #         - ubuntu-24.04
+  #         - ubuntu-24.04-arm
+  #
+  #   steps:
+  #     - name: Checkout code
+  #       uses: actions/checkout@v4
+  #
+  #     - name: Install Nix
+  #       uses: cachix/install-nix-action@v31
+  #
+  #     - name: Build the package
+  #       run: nix build --print-build-logs
+  #
+  #     - name: Run the built binary
+  #       run: ./result/bin/dzen2 -v
+  #
+  #     - name: Evaluate the dev shell
+  #       run: nix eval --raw ".#devShell.$(uname -m)-linux.drvPath"

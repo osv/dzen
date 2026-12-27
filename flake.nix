@@ -6,7 +6,7 @@
 
   outputs = { self, nixpkgs, ... }:
     let
-      systems = [ "x86_64-linux" ];
+      systems = [ "x86_64-linux" "aarch64-linux" ];
     in rec {
       defaultOptions = {
         useXPM = true;
@@ -122,7 +122,7 @@
             xorg.xwd            # for `make test`
             imagemagick         # for `make test`
             pandoc              # Update man pages: `make update-man`
-            linuxKernel.packages.linux_xanmod_stable.perf
+            linuxPackages.perf
             clang-tools         # clang-tidy
             bc
           ];

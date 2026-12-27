@@ -65,7 +65,8 @@ UNIT_TESTS = \
   tests/unit/decoration_test \
   tests/unit/layout_test \
   tests/unit/signal_dispatch_test \
-  tests/unit/text_buffer_test
+  tests/unit/text_buffer_test \
+  tests/unit/value_parser_test
 
 TEST_HELPERS = \
   tests/helpers/blocked_signal_exec \
@@ -121,6 +122,13 @@ tests_unit_text_buffer_test_SOURCES = \
   src/util.h
 tests_unit_text_buffer_test_CPPFLAGS = -I$(top_srcdir)/src -I$(top_srcdir)/tests/unit
 
+tests_unit_value_parser_test_SOURCES = \
+  tests/unit/value_parser_test.c \
+  src/util.c \
+  src/util.h
+tests_unit_value_parser_test_CPPFLAGS = -I$(top_srcdir)/src -I$(top_srcdir)/tests/unit
+tests_unit_value_parser_test_LDADD = $(X11_LIBS)
+
 tests_helpers_blocked_signal_exec_SOURCES = tests/helpers/blocked_signal_exec.c
 tests_helpers_high_fd_exec_SOURCES = tests/helpers/high_fd_exec.c
 
@@ -139,7 +147,7 @@ dzen2-help: dzen2-help.in Makefile
 	$(do_subst) < $(srcdir)/dzen2-help.in > dzen2-help
 	chmod +x dzen2-help
 
-.PHONY: test test-unit test-action test-border test-decoration test-layout test-signal-dispatch test-text-buffer \
+.PHONY: test test-unit test-action test-border test-decoration test-layout test-signal-dispatch test-text-buffer test-value-parser \
   test-compare-metric \
   test-signals test-visual test-visual-xft test-visual-borders test-visual-core test-nonxft \
   test-xinerama test-xrandr update-man
@@ -166,6 +174,9 @@ test-signal-dispatch: tests/unit/signal_dispatch_test
 
 test-text-buffer: tests/unit/text_buffer_test
 	./tests/unit/text_buffer_test
+
+test-value-parser: tests/unit/value_parser_test
+	./tests/unit/value_parser_test
 
 test-signals: all $(TEST_HELPERS)
 	@$(TEST_ENV) $(X11_TEST_RUN) $(top_srcdir)/tests/integration/signals/test.sh

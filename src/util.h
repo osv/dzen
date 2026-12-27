@@ -72,9 +72,10 @@ int   get_circle_vals(char *s, int *d, int *a);
  * @x: X position or special value output
  * @y: Y position output (optional)
  *
- * Returns: 1 for X only, 2 for X;Y, 5 for special constants like _LEFT
+ * Returns: 1 for X only, 2 for Y only (";Y"), 3 for X;Y, 5 for special constants like _LEFT
  *
- * Example: "10;20" → x=10, y=20, returns 2
+ * Example: "10;20" → x=10, y=20, returns 3
+ *          ";20" → x=0, y=20, returns 2
  *          "_CENTER" → x=CENTER, returns 5
  */
 int   get_pos_vals(char *s, int *x, int *y);

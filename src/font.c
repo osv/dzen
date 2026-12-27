@@ -34,6 +34,8 @@ static Colormap       g_colormap;
 /* Last-used XftDraw cache for performance */
 static XftDraw       *g_last_xftdraw  = NULL;
 static Drawable       g_last_drawable = None;
+/* Cached for names that cannot be allocated, to avoid asking the X server on every draw */
+static XftColor       g_invalid_color;
 #endif
 
 /* Forward declarations */
@@ -346,14 +348,14 @@ unsigned int font_get_text_width(const char *text, unsigned int len) {
 #ifdef HAVE_XFT
 /* XftColor destructor */
 static void xftcolor_destroy_item(void *value) {
-    if (!value)
+    if (!value || value == &g_invalid_color)
         return;
     XftColor *color = (XftColor *)value;
     XftColorFree(g_display, g_visual, g_colormap, color);
     free(color);
 }
 
-/* Get or create XftColor */
+/* Get or create XftColor, NULL if the color name is not valid */
 static XftColor *get_xftcolor(const char *colorname) {
     if (!colorname || !*colorname)
         return NULL;
@@ -366,17 +368,18 @@ static XftColor *get_xftcolor(const char *colorname) {
                 kvstore_set(g_xftcolor_cache, colorname, color);
             } else {
                 free(color);
-                color = NULL;
+                color = &g_invalid_color;
+                kvstore_set(g_xftcolor_cache, colorname, color);
             }
         }
     }
-    return color;
+    return color == &g_invalid_color ? NULL : color;
 }
 #endif
 
 /* Draw text at specified position */
 void font_draw_text(Drawable drawable, GC gc, int x, int y, const char *text, unsigned int len, int reverse,
-                    const char *fg_color, const char *bg_color) {
+                    const char *fg_color, const char *bg_color, const char *fallback_color) {
     Fnt *font = font_get_current();
     if (!font)
         return;
@@ -408,6 +411,8 @@ void font_draw_text(Drawable drawable, GC gc, int x, int y, const char *text, un
         }
 
         XftColor *xftcolor = get_xftcolor(color_str);
+        if (!xftcolor)
+            xftcolor = get_xftcolor(fallback_color);
         if (xftcolor) {
             /* Draw text */
             XftDrawStringUtf8(xftdraw, xftcolor, font->xftfont, x, y + font->ascent, (const FcChar8 *)text, len);
@@ -470,6 +475,9 @@ void font_preload(const char *fonts) {
     }
 
     free(fonts_copy);
+
+    /* font_set() selected the last preloaded font; keep the one from -fn. */
+    font_reset_to_default();
 }
 
 /* Get font height information */

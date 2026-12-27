@@ -64,18 +64,24 @@ void spawn(const char *arg) {
     wait(0);
 }
 
-int fast_parse_int(const char *s, int *result, int max_digits) {
-    int val = 0;
-    int i   = 0;
-    int neg = 0;
+/* Same characters as isspace() in the C locale, without the locale table lookup. */
+static inline int is_blank_char(char c) {
+    return c == ' ' || (c >= '\t' && c <= '\r');
+}
 
-    /* Handle negative numbers */
-    if (*s == '-') {
-        neg = 1;
+int fast_parse_int(const char *s, int *result, int max_digits) {
+    const char *begin = s;
+    const char *digits;
+    int         val = 0;
+    int         i   = 0;
+    int         neg = 0;
+
+    /* Leading whitespace is accepted like in sscanf("%d"), it does not count as digits */
+    while (is_blank_char(*s))
         s++;
-        i++;
-    } else if (*s == '+') {
-        /* Skip explicit positive sign */
+
+    if (*s == '-' || *s == '+') {
+        neg = *s == '-';
         s++;
         i++;
     }
@@ -84,64 +90,43 @@ int fast_parse_int(const char *s, int *result, int max_digits) {
     if (max_digits == 0)
         max_digits = 10; /* int can hold at most 10 digits safely */
 
-    /* Parse digits */
+    digits = s;
     while (i < max_digits && *s >= '0' && *s <= '9') {
         val = val * 10 + (*s - '0');
         s++;
         i++;
     }
 
-    /* Check if we found any digits (excluding sign) */
-    if ((neg && i == 1) || (!neg && i == 0))
+    /* A sign alone is not a number */
+    if (s == digits)
         return 0;
 
     *result = neg ? -val : val;
-    return i;
+    return (int)(s - begin);
 }
 
 int get_rect_vals(char *s, int *w, int *h, int *x, int *y) {
     int consumed;
-    int count = 0;
 
     *w = *h = *x = *y = 0;
 
-    /* Parse width */
-    consumed = fast_parse_int(s, w, 5);
-    if (consumed == 0)
+    /* Every value requires the previous one, like sscanf("%5dx%5d%5d%5d") */
+    if (!(consumed = fast_parse_int(s, w, 5)))
         return 0;
     s += consumed;
-    count++;
 
-    /* Check for 'x' separator */
-    if (*s == 'x') {
-        s++;
-        /* Parse height */
-        consumed = fast_parse_int(s, h, 5);
-        if (consumed) {
-            s += consumed;
-            count++;
-        }
-    }
+    if (*s != 'x')
+        return 1;
+    s++;
+    if (!(consumed = fast_parse_int(s, h, 5)))
+        return 1;
+    s += consumed;
 
-    /* Parse optional x offset (can be + or -) */
-    if (*s == '+' || *s == '-') {
-        consumed = fast_parse_int(s, x, 5);
-        if (consumed) {
-            s += consumed;
-            count++;
-        }
-    }
+    if (!(consumed = fast_parse_int(s, x, 5)))
+        return 2;
+    s += consumed;
 
-    /* Parse optional y offset */
-    if (*s == '+' || *s == '-') {
-        consumed = fast_parse_int(s, y, 5);
-        if (consumed) {
-            s += consumed;
-            count++;
-        }
-    }
-
-    return count;
+    return fast_parse_int(s, y, 5) ? 4 : 3;
 }
 
 int get_circle_vals(char *s, int *d, int *a) {
@@ -149,24 +134,16 @@ int get_circle_vals(char *s, int *d, int *a) {
 
     *d = *a = 0;
 
-    /* Parse diameter */
-    consumed = fast_parse_int(s, d, 5);
-    if (consumed == 0)
+    if (!(consumed = fast_parse_int(s, d, 5)))
         return 0;
-    s += consumed;
 
-    /* Skip whitespace */
-    while (*s == ' ' || *s == '\t')
-        s++;
-
-    /* Parse optional angle */
-    consumed = fast_parse_int(s, a, 5);
-
-    return consumed ? 2 : 1;
+    /* Optional angle */
+    return fast_parse_int(s + consumed, a, 5) ? 2 : 1;
 }
 
 int get_pos_vals(char *s, int *x, int *y) {
-    int consumed;
+    const char *p = s;
+
     *x = *y = 0;
 
     if (s[0] == '_') {
@@ -187,31 +164,22 @@ int get_pos_vals(char *s, int *x, int *y) {
         }
 
         return 5;
-    } else {
-        /* Parse X coordinate */
-        consumed = fast_parse_int(s, x, 6);
-        if (consumed == 0) {
-            return 2; /* No valid number */
-        }
-        s += consumed;
-
-        /* Check for semicolon */
-        if (*s == ';') {
-            s++; /* Skip semicolon */
-            if (*s) {
-                /* Parse Y coordinate */
-                consumed = fast_parse_int(s, y, 6);
-                if (consumed == 0) {
-                    return 1; /* Empty after semicolon */
-                }
-                return 3; /* Both X and Y parsed */
-            } else {
-                return 1; /* Empty after semicolon */
-            }
-        }
-
-        return 1; /* Only X coordinate */
     }
+
+    p += fast_parse_int(p, x, 10);
+    if (*p != ';') {
+        if (!*p)
+            return 1;
+        /* Rare: something other than a number before the semicolon, like "5 ;3" */
+        p = strchr(p, ';');
+        if (!p)
+            return 1;
+    }
+    if (!p[1])
+        return 1; /* Empty after semicolon */
+
+    fast_parse_int(p + 1, y, 10);
+    return p == s ? 2 : 3;
 }
 
 int get_sens_area(char *s, int *b, char *cmd) {
@@ -252,6 +220,8 @@ int get_block_align_vals(char *s, int *a, int *w) {
     if (*s != ',')
         return 1;
     s++;
+    while (is_blank_char(*s))
+        s++;
 
     /* Copy alignment string */
     int i = 0;
@@ -259,6 +229,8 @@ int get_block_align_vals(char *s, int *a, int *w) {
         buf[i++] = *s++;
     }
     buf[i] = '\0';
+    if (i == 0)
+        return 1;
 
     /* Check alignment */
     if (!strcmp(buf, "_LEFT"))

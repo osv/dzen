@@ -66,6 +66,7 @@ TAGS
 /tests/unit/layout_test
 /tests/unit/signal_dispatch_test
 /tests/unit/text_buffer_test
+/tests/unit/value_parser_test
 /tests/helpers/blocked_signal_exec
 /tests/helpers/high_fd_exec
 

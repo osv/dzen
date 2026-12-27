@@ -801,7 +801,8 @@ static void parse_line_internal(const char *line, int lnr, int align, int revers
 
                 touch_decorations(&ctx, ctx.current_x, ctx.current_x + tw);
                 font_draw_text(ctx.pm, dzen.tgc, ctx.current_x, ctx.current_y, ctx.text_buffer,
-                               (unsigned int)ctx.buffer_pos, ctx.reverse, ctx.current_fgcolor, ctx.current_bgcolor);
+                               (unsigned int)ctx.buffer_pos, ctx.reverse, ctx.current_fgcolor, ctx.current_bgcolor,
+                               text_buffer_data(ctx.reverse ? &dzen.bg : &dzen.fg));
 
                 if (ctx.current_font) {
                     ctx.max_y = MAX(ctx.max_y, ctx.current_y + ctx.current_font->height);

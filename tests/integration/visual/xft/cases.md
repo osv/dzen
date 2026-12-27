@@ -747,3 +747,84 @@ by `^pa(50)`, and the text drawn at that absolute position.
 ### Crop: 400x30+0+0
 
 ![reference](./expected/24-decoration-align-absolute.png)
+
+## Test: 25 Vertical-only positioning
+
+`^p(;Y)` and `^pa(;Y)` change Y and leave X alone. The first pair of lines must
+look like the second one, which spells out the unchanged X.
+
+### Args: -l 3 -e onstart=uncollapse -ta l -sa l -fn "DejaVu Sans Mono:size=16:dpi=96:spacing=100:style=Book:antialias=true:hinting=false:rgba=none" -h 30 -w 300 -bg '#000' -fg '#fff'
+
+### Pipe data
+
+```
+^fg(red)^p(_TOP)^p(;3)^r(20x6)^p(;14)^r(20x6)^p(;-14)^r(20x6)^pa(;20)^r(20x6)
+^fg(red)^p(_TOP)^p(0;3)^r(20x6)^p(0;14)^r(20x6)^p(0;-14)^r(20x6)^pa(62;20)^r(20x6)
+^fg(green)^p(_TOP)^p(;6)A^p(;-6)B
+^fg(green)^p(_TOP)^p(0;6)A^p(0;-6)B
+```
+
+![reference](./expected/25-vertical-position.png)
+
+## Test: 26 Preloaded fonts keep the normal font
+
+`-fn-preload` must not replace the font selected by `-fn`.
+
+### Args: -ta l -fn-preload "DejaVu Sans Mono:size=8:dpi=96:spacing=100:style=Book:antialias=true:hinting=false:rgba=none" -fn "DejaVu Sans Mono:size=16:dpi=96:spacing=100:style=Book:antialias=true:hinting=false:rgba=none" -h 30 -w 300 -bg '#000' -fg '#fff'
+
+### Pipe data
+
+```
+Normal ^fn(0)small^fn() normal
+```
+
+![reference](./expected/26-preload-normal-font.png)
+
+## Test: 27 Unknown text color
+
+Text with an unknown color name stays visible in the normal foreground.
+
+### Args: -ta l -fn "DejaVu Sans Mono:size=16:dpi=96:spacing=100:style=Book:antialias=true:hinting=false:rgba=none" -h 30 -w 300 -bg '#000' -fg '#fff'
+
+### Pipe data
+
+```
+^fg(#0f0)abc^fg(nosuchcolor)def^fg()ghi
+```
+
+![reference](./expected/27-unknown-color.png)
+
+## Test: 28 Clear after scrolling
+
+After `^cs()` the slave window follows new input again, even if it had been
+scrolled up before.
+
+### Args: -l 3 -e 'onstart=uncollapse,grabkeys;key_Up=scrollup' -ta l -sa l -fn "DejaVu Sans Mono:size=16:dpi=96:spacing=100:style=Book:antialias=true:hinting=false:rgba=none" -h 30 -w 300 -bg '#000' -fg '#fff'
+
+### Pipe data
+
+```
+header
+old 1
+old 2
+old 3
+old 4
+old 5
+```
+
+### Press key: Up
+
+![reference](./expected/28-clear-1-scrolled.png)
+
+### Pipe data
+
+```
+^cs()
+new 1
+new 2
+new 3
+new 4
+new 5
+```
+
+![reference](./expected/28-clear-2-follows.png)

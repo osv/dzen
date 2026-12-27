@@ -83,6 +83,8 @@ void free_buffer(void) {
     for (i = 0; i < dzen.slave_win.tcnt; i++)
         text_buffer_clear(&dzen.slave_win.tbuf[i]);
     dzen.slave_win.tcnt = dzen.slave_win.last_line_vis = last_cnt = 0;
+    /* The scroll position refers to lines that no longer exist. */
+    dzen.slave_win.scroll_mode = SCROLL_FOLLOW_END;
 }
 
 static void process_input_line(const char *line, size_t length, void *context) {

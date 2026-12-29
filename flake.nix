@@ -33,7 +33,10 @@
               ++ lib.optional actualOptions.useXrandr xorg.libXrandr;
           in pkgs.stdenv.mkDerivation rec {
             pname = "dzen2";
-            version = "1.0.0";
+            # The single source of truth is AC_INIT in configure.ac.
+            version = builtins.head (builtins.match
+              ".*AC_INIT\\(\\[dzen2], \\[([^]]+)].*"
+              (builtins.readFile ./configure.ac));
 
             src = ./.;
 
